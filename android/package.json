@@ -1,0 +1,15 @@
+{
+  "name": "ar-ceramic-designer-android",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node build-twa.mjs"
+  },
+  "dependencies": {
+    "@bubblewrap/core": "1.28.1"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true
+  }
+}

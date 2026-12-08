@@ -43,3 +43,70 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Android APK in Releases: a Trusted Web Activity that opens the deployed
+  # site in Chrome (WebXR, so AR works) and keeps it offline through the
+  # service worker. See app/README.md, "Android APK".
+  apk:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: build-tools;35.0.0 platforms;android-36
+      - run: npm ci
+      - name: Generate the Android project (with the app icon)
+        run: node build-twa.mjs
+      - name: Build the APK
+        working-directory: android/build/twa
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Sign with a temporary key
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -noprompt -keystore build/release.keystore \
+            -alias release -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=AR Ceramic Designer"
+          "$BUILD_TOOLS/zipalign" -p -f 4 \
+            build/twa/app/build/outputs/apk/release/app-release-unsigned.apk \
+            build/aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks build/release.keystore \
+            --ks-key-alias release --ks-pass "pass:$PASS" \
+            --out "build/ar-ceramic-designer-$VERSION_NAME.apk" build/aligned.apk
+          "$BUILD_TOOLS/apksigner" verify "build/ar-ceramic-designer-$VERSION_NAME.apk"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > build/notes.md <<NOTES
+          Android APK for AR Ceramic Designer $VERSION_NAME.
+
+          - Install: download the \`.apk\` on the phone and open it (allow installs from this source).
+          - AR needs Google Chrome and Google Play Services for AR on the phone.
+          - Works offline after the first launch with internet.
+          - Signed with a temporary key: to update, uninstall the previous version first.
+          NOTES
+          gh release create "v$VERSION_NAME" \
+            "build/ar-ceramic-designer-$VERSION_NAME.apk" \
+            --target "$GITHUB_SHA" \
+            --title "AR Ceramic Designer $VERSION_NAME" \
+            --notes-file build/notes.md
