@@ -25,7 +25,7 @@ export function AppHeader({
     <header className="app-header">
       <img
         className="app-logo"
-        src={`${import.meta.env.BASE_URL}icons/icon-96.png`}
+        src={`${import.meta.env.BASE_URL}icons/icon-ar-ceramic-designer-v5.png`}
         alt=""
         aria-hidden="true"
       />
