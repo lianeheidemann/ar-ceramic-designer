@@ -16,7 +16,7 @@
   <a href="https://lianeheidemann.github.io/ar-ceramic-designer/"><img src="https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-238636?style=flat-square&logo=githubpages&logoColor=white&labelColor=22272e" alt="Open GitHub Pages" /></a>
 </p>
 
-Web app to view ceramic pieces in 3D, customize their finish, compare variants and place them at real size in augmented reality.
+Augmented reality web app for visualizing Marajoara ceramics in real-world environments using a smartphone, designed as a future commercial solution for online stores.
 
 <p align="center">
   <img width="100%" src="assets/interface/interface-ar-ceramic-designer-v9.webp" alt="App interface">
